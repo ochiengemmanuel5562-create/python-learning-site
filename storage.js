@@ -1,5 +1,7 @@
 const PROGRESS_KEY = "pythonSiteProgress";
 const THEME_KEY = "pythonSiteTheme";
+const DRAFTS_KEY = "pythonSiteDrafts";
+const STATS_KEY = "pythonSiteStats";
 
 export function loadProgress() {
   try {
@@ -37,7 +39,6 @@ export function saveTheme(isDark) {
     console.log("Could not save theme:", error);
   }
 }
-const DRAFTS_KEY = "pythonSiteDrafts";
 
 export function loadDrafts() {
   try {
@@ -60,16 +61,6 @@ export function saveDrafts(drafts) {
     console.log("Could not save drafts:", error);
   }
 }
-import {
-  loadProgress,
-  saveProgress,
-  loadTheme,
-  saveTheme,
-  loadDrafts,
-  saveDrafts,
-} from "./storage.js";
-
-const STATS_KEY = "pythonSiteStats";
 
 export function loadStats() {
   try {
