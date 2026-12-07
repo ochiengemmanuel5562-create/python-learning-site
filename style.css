@@ -1,4 +1,4 @@
-/* ---------- Colours (change these to restyle the whole site) ---------- */
+
 :root {
   --primary: #1cb0f6;
   --primary-dark: #1899d6;
@@ -12,6 +12,11 @@
   --code-bg: #f0f0f0;
   --correct: #58a700;
   --incorrect: #ea2b2b;
+    --banner-correct-bg: #d7ffb8;
+  --banner-correct-text: #2f6b00;
+  --banner-wrong-bg: #ffdfe0;
+  --banner-wrong-text: #b3261e;
+
 }
 
 body.dark {
@@ -23,6 +28,10 @@ body.dark {
   --code-bg: #2b3d45;
   --correct: #58cc02;
   --incorrect: #ff6b6b;
+    --banner-correct-bg: #1b2f10;
+  --banner-correct-text: #9be564;
+  --banner-wrong-bg: #3a1a1c;
+  --banner-wrong-text: #ff9b9b;
 }
 
 /* ---------- Page ---------- */
@@ -37,7 +46,7 @@ body {
   color: var(--text);
   max-width: 700px;
   margin: 24px auto;
-  padding: 0 20px 60px;
+  padding: 0 20px 140px;
 }
 
 h1 {
@@ -240,6 +249,133 @@ a {
   color: var(--primary);
   font-weight: 800;
 }
+#reset-code-button {
+  margin-left: 10px;
+}
+
+.shortcut-hint {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 10px 0 0;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+.nav button.pulse {
+  animation: pulse 0.8s ease-in-out 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav button.pulse {
+    animation: none;
+  }
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 12px 0 8px;
+  margin-bottom: 12px;
+  background: var(--page-bg);
+}
+
+.topbar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.topbar .progress {
+  flex: 1;
+}
+
+.topbar #progress-text {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.chip {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 16px 20px;
+  transform: translateY(100%);
+  visibility: hidden;
+  transition: transform 0.25s ease, visibility 0s linear 0.25s;
+}
+
+.banner.show {
+  transform: translateY(0);
+  visibility: visible;
+  transition: transform 0.25s ease, visibility 0s;
+}
+
+.banner.correct {
+  background: var(--banner-correct-bg);
+  color: var(--banner-correct-text);
+}
+
+.banner.incorrect {
+  background: var(--banner-wrong-bg);
+  color: var(--banner-wrong-text);
+}
+
+.banner-inner {
+  max-width: 700px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.banner-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.banner-detail {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+
+.banner.correct #banner-button {
+  background: var(--banner-correct-text);
+  color: var(--banner-correct-bg);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+}
+
+.banner.incorrect #banner-button {
+  background: var(--banner-wrong-text);
+  color: var(--banner-wrong-bg);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+}
+
+@media (max-width: 500px) {
+  .banner-inner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner,
+  .banner.show {
+    transition: none;
+  }
+}
 
 /* ---------- Phones (keep this at the bottom) ---------- */
 @media (max-width: 500px) {
@@ -255,7 +391,7 @@ a {
     padding: 15px;
   }
 
-  #run-button, #solution-button {
+  #run-button, #solution-button, #reset-code-button {
     width: 100%;
     margin: 8px 0 0 0;
   }
