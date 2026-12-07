@@ -1,4 +1,13 @@
-import { loadProgress, saveProgress, loadTheme, saveTheme } from "./storage.js";
+import {
+  loadProgress,
+  saveProgress,
+  loadTheme,
+  saveTheme,
+  loadDrafts,
+  saveDrafts,
+  loadStats,
+  saveStats,
+} from "./storage.js";
 
 const runButton = document.getElementById("run-button");
 const codeInput = document.getElementById("code-input");
@@ -16,6 +25,14 @@ const resetButton = document.getElementById("reset-button");
 const solutionButton = document.getElementById("solution-button");
 const lessonSelect = document.getElementById("lesson-select");
 const themeButton = document.getElementById("theme-button");
+const resetCodeButton = document.getElementById("reset-code-button");
+const banner = document.getElementById("answer-banner");
+const bannerTitle = document.getElementById("banner-title");
+const bannerDetail = document.getElementById("banner-detail");
+const bannerButton = document.getElementById("banner-button");
+const streakChip = document.getElementById("streak-chip");
+const xpChip = document.getElementById("xp-chip");
+const progressTrack = document.getElementById("progress-track");
 
 const lessons = [
   {
@@ -410,13 +427,102 @@ function migrateProgress(savedList) {
 
 let completed = migrateProgress(loadProgress());
 saveProgress(completed);
+let drafts = loadDrafts();
+let stats = loadStats();
 let currentLesson = 0;
 let pyodide = null;
 let printed = "";
+let saveTimer = null;
+let bannerAction = null;
+const solutionViewed = new Set();
+
+// ---------- Dates, XP and streaks ----------
+
+function dateKey(date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return date.getFullYear() + "-" + month + "-" + day;
+}
+
+function todayKey() {
+  return dateKey(new Date());
+}
+
+function yesterdayKey() {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  return dateKey(date);
+}
+
+function currentStreak() {
+  if (stats.lastActive === todayKey() || stats.lastActive === yesterdayKey()) {
+    return stats.streak;
+  }
+  return 0;
+}
+
+function updateStats() {
+  streakChip.textContent = "🔥 " + currentStreak();
+  xpChip.textContent = "⭐ " + stats.xp + " XP";
+}
+
+function recordActivity(points) {
+  const today = todayKey();
+
+  if (stats.lastActive !== today) {
+    stats.streak = stats.lastActive === yesterdayKey() ? stats.streak + 1 : 1;
+    stats.lastActive = today;
+  }
+
+  stats.xp = stats.xp + points;
+  saveStats(stats);
+  updateStats();
+}
+
+// ---------- The answer banner ----------
+
+function showBanner(isCorrect, title, detail, buttonText, action) {
+  bannerTitle.textContent = title;
+  bannerDetail.textContent = detail;
+  bannerButton.textContent = buttonText;
+  bannerAction = action;
+  banner.className = "banner " + (isCorrect ? "correct" : "incorrect") + " show";
+}
+
+function hideBanner() {
+  banner.classList.remove("show");
+  bannerAction = null;
+}
+
+function clearFeedback() {
+  if (typeof feedback !== "undefined" && feedback) {
+    feedback.textContent = "";
+    feedback.className = "";
+  }
+  hideBanner();
+}
+
+bannerButton.addEventListener("click", function () {
+  const action = bannerAction;
+  hideBanner();
+
+  if (action) {
+    action();
+  }
+});
+
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") {
+    hideBanner();
+  }
+});
+
+// ---------- Drawing the page ----------
 
 function updateProgress() {
-  const percent = (completed.length / lessons.length) * 100;
+  const percent = Math.round((completed.length / lessons.length) * 100);
   progressBar.style.width = percent + "%";
+  progressTrack.setAttribute("aria-valuenow", String(percent));
   progressText.textContent =
     "Completed " + completed.length + " of " + lessons.length + " lessons";
 }
@@ -469,11 +575,6 @@ function renderMenu() {
   lessonSelect.value = currentLesson;
 }
 
-function showFeedback(message, isCorrect) {
-  feedback.textContent = message;
-  feedback.className = isCorrect ? "correct" : "incorrect";
-}
-
 function showLesson(index) {
   currentLesson = index;
   const lesson = lessons[index];
@@ -481,21 +582,23 @@ function showLesson(index) {
   lessonTitle.textContent = lesson.title;
   lessonText.innerHTML = lesson.text;
   lessonTask.textContent = lesson.task;
-  codeInput.value = lesson.starter;
+  codeInput.value = drafts[lesson.id] !== undefined ? drafts[lesson.id] : lesson.starter;
   outputBox.textContent =
     pyodide === null
       ? "Loading Python... please wait."
       : "Click Run to see the result.";
-  feedback.textContent = "";
-  feedback.className = "";
+  clearFeedback();
 
   prevButton.disabled = currentLesson === 0;
   nextButton.disabled = currentLesson === lessons.length - 1;
 
   updateCounter();
   updateProgress();
+  updateStats();
   renderMenu();
 }
+
+// ---------- Checking answers ----------
 
 async function runTests(lesson, namespace) {
   const results = [];
@@ -556,19 +659,47 @@ async function checkAnswer(namespace) {
     passed = printed.trim() === lesson.expected;
   }
 
-  if (passed) {
-    if (!completed.includes(lesson.id)) {
-      completed.push(lesson.id);
-      saveProgress(completed);
-    }
-    updateCounter();
-    updateProgress();
-    renderMenu();
-    showFeedback("Correct! Well done. Click Next to continue.", true);
-  } else {
-    showFeedback("Not quite yet. Hint: " + lesson.hint, false);
+  if (!passed) {
+    showBanner(false, "Not quite", "Hint: " + lesson.hint, "Got it", null);
+    return;
   }
+
+  const firstTime = !completed.includes(lesson.id);
+  let detail = "Already completed. Great practice!";
+  let points = 0;
+
+  if (firstTime) {
+    points = solutionViewed.has(lesson.id) ? 5 : 10;
+    completed.push(lesson.id);
+    saveProgress(completed);
+    detail = "+" + points + " XP";
+  }
+
+  recordActivity(points);
+  updateCounter();
+  updateProgress();
+  renderMenu();
+
+  const isLast = currentLesson === lessons.length - 1;
+  const allDone = completed.length === lessons.length;
+  const nextIndex = currentLesson + 1;
+
+  showBanner(
+    true,
+    allDone ? "Course complete!" : "Nicely done!",
+    detail,
+    isLast ? "Finish" : "Continue",
+    isLast
+      ? null
+      : function () {
+          showLesson(nextIndex);
+          codeInput.focus();
+        }
+  );
+  bannerButton.focus();
 }
+
+// ---------- Buttons and events ----------
 
 prevButton.addEventListener("click", function () {
   if (currentLesson > 0) {
@@ -583,12 +714,15 @@ nextButton.addEventListener("click", function () {
 });
 
 resetButton.addEventListener("click", function () {
-  if (confirm("Reset all your progress?")) {
+  if (confirm("Reset all your progress, saved code, XP and streak?")) {
+    clearTimeout(saveTimer);
     completed = [];
+    drafts = {};
+    stats = { xp: 0, streak: 0, lastActive: "" };
+    solutionViewed.clear();
     saveProgress(completed);
-    updateCounter();
-    updateProgress();
-    renderMenu();
+    saveDrafts(drafts);
+    saveStats(stats);
     showLesson(0);
   }
 });
@@ -628,25 +762,36 @@ runButton.addEventListener("click", async function () {
   }
 
   printed = "";
-  feedback.textContent = "";
-  feedback.className = "";
+  clearFeedback();
+
+  const namespace = pyodide.globals.get("dict")();
 
   try {
-    await pyodide.runPythonAsync(codeInput.value);
+    await pyodide.runPythonAsync(codeInput.value, { globals: namespace });
     outputBox.textContent = printed || "(Your code ran, but printed nothing.)";
-    checkAnswer();
+    await checkAnswer(namespace);
   } catch (error) {
     outputBox.textContent = error.message;
-    showFeedback("There's an error in your code. Read the message above for clues.", false);
+    const lines = error.message.trim().split("\n");
+    showBanner(
+      false,
+      "There's an error in your code",
+      lines[lines.length - 1],
+      "Got it",
+      null
+    );
+  } finally {
+    namespace.destroy();
   }
 });
 
 solutionButton.addEventListener("click", function () {
   if (confirm("Have you tried the hint first? Click OK to see the solution.")) {
-    codeInput.value = lessons[currentLesson].solution;
+    const lesson = lessons[currentLesson];
+    solutionViewed.add(lesson.id);
+    codeInput.value = lesson.solution;
     outputBox.textContent = "Solution loaded. Click Run to see the result.";
-    feedback.textContent = "";
-    feedback.className = "";
+    clearFeedback();
   }
 });
 
@@ -655,6 +800,48 @@ codeInput.addEventListener("keydown", function (event) {
     event.preventDefault();
     codeInput.setRangeText("    ", codeInput.selectionStart, codeInput.selectionEnd, "end");
   }
+
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+    event.preventDefault();
+    if (!runButton.disabled) {
+      runButton.click();
+    }
+  }
+});
+
+codeInput.addEventListener("input", function () {
+  const lesson = lessons[currentLesson];
+  const text = codeInput.value;
+
+  hideBanner();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function () {
+    if (text === lesson.starter) {
+      delete drafts[lesson.id];
+    } else {
+      drafts[lesson.id] = text;
+    }
+    saveDrafts(drafts);
+  }, 400);
+});
+
+resetCodeButton.addEventListener("click", function () {
+  const lesson = lessons[currentLesson];
+
+  if (
+    codeInput.value !== lesson.starter &&
+    !confirm("Replace your code with the starting code?")
+  ) {
+    return;
+  }
+
+  clearTimeout(saveTimer);
+  codeInput.value = lesson.starter;
+  delete drafts[lesson.id];
+  saveDrafts(drafts);
+  outputBox.textContent = "Code reset. Click Run to see the result.";
+  clearFeedback();
+  codeInput.focus();
 });
 
 lessonSelect.addEventListener("change", function () {
@@ -675,5 +862,3 @@ themeButton.addEventListener("click", function () {
   saveTheme(darkMode);
 });
 
-showLesson(0);
-setupPython();

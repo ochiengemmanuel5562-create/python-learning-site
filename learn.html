@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <meta charset="UTF-8">
         <title>Learn Python</title>
@@ -10,6 +10,18 @@
         <link rel="stylesheet" href="style.css">
     </head>
     <body>
+      <div class="topbar">
+    <div class="topbar-row">
+        <div class="progress" id="progress-track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="progress-bar"></div>
+        </div>
+        <span class="chip" id="streak-chip" title="Day streak">🔥 0</span>
+        <span class="chip" id="xp-chip" title="Experience points">⭐ 0 XP</span>
+    </div>
+    <p id="progress-text">Loading progress...</p>
+    </div>
+        <a href="https://python-pathway-pixel.lovable.app">← Back to home</a>
+
         <h1>Welcome to the Python Learning Site</h1>
         <button id="theme-button" class="secondary">Dark Mode</button>
 
@@ -21,7 +33,7 @@
 
         <div class="nav">
             <button id="prev-button">Previous</button>
-            <span id="lesson-counter">Lesson 1 of 5</span>
+            <span id="lesson-counter">Loading...</span>
             <button id="next-button">Next</button>
         </div>
         <section class="menu">
@@ -33,13 +45,13 @@
             <div id="progress-bar"></div>
         </div>
         <p id="progress-text">Progress: 0%</p>
-
         <section class="editor">
-
-         <label for="code-input">Write your Python code here</label>
-         <textarea id="code-input" rows="6">print("Hello, World!")</textarea>
-         <button id="run-button">Run</button>
-         <button id="solution-button" class="secondary">Show Solution</button>
+            <label for="code-input">Write your Python code here</label>
+            <textarea id="code-input" rows="6">print("Hello, World!")</textarea>
+            <button id="run-button">Run</button>
+            <button id="solution-button" class="secondary">Show Solution</button>
+            <button id="reset-code-button" class="secondary">Reset Code</button>
+            <p class="shortcut-hint">Tip: Use <code>Ctrl + Enter</code> to run your code</p>
         </section>
 
         <section class="output">
@@ -50,18 +62,27 @@
 
         <section class="author">
             <h3>About the builder</h3>
-            <img id="author-avatar" alt="GitHub profile picture" width="64" height="64" hidden>
             <p>
-                 Hi, I'm Emmanuel Ochieng. I built this site while learning web
-        development with HTML, CSS, JavaScript and Git. It runs real Python
-        in your browser, checks your answers, and saves your progress.
-            </p>">
-        </p>
-            <a href="https://github.com/emmanuel-ochieng" target="_blank">View my GitHub profile</a>
+                Hi, I'm Emmanuel Ochieng. I built this site while learning web
+                development with HTML, CSS, JavaScript and Git. It runs real Python
+                in your browser, checks your answers, and saves your progress.
+            </p>
+            <p>
+                <a href="https://github.com/ochiengemmanuel5562-create" target="_blank" rel="noopener">View my GitHub profile</a>
+            </p>
         </section>
 
         <button id="reset-button" class="secondary">Reset progress</button>
-        
+
+        <div id="answer-banner" class="banner" role="status" aria-live="polite">
+    <div class="banner-inner">
+        <div>
+            <p id="banner-title" class="banner-title"></p>
+            <p id="banner-detail" class="banner-detail"></p>
+        </div>
+        <button id="banner-button" type="button">Continue</button>
+    </div>
+</div>
         <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
         <script type="module" src="script.js"></script>
     </body>
