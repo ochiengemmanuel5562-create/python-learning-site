@@ -1,5 +1,7 @@
 const PROGRESS_KEY = "pythonSiteProgress";
 const THEME_KEY = "pythonSiteTheme";
+const DRAFTS_KEY = "pythonSiteDrafts";
+const STATS_KEY = "pythonSiteStats";
 
 export function loadProgress() {
   try {
@@ -35,5 +37,53 @@ export function saveTheme(isDark) {
     localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
   } catch (error) {
     console.log("Could not save theme:", error);
+  }
+}
+
+export function loadDrafts() {
+  try {
+    const saved = localStorage.getItem(DRAFTS_KEY);
+    const parsed = saved ? JSON.parse(saved) : {};
+
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed;
+    }
+    return {};
+  } catch (error) {
+    return {};
+  }
+}
+
+export function saveDrafts(drafts) {
+  try {
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+  } catch (error) {
+    console.log("Could not save drafts:", error);
+  }
+}
+
+export function loadStats() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STATS_KEY));
+
+    if (saved && typeof saved === "object") {
+      return {
+        xp: Number.isFinite(saved.xp) ? saved.xp : 0,
+        streak: Number.isFinite(saved.streak) ? saved.streak : 0,
+        lastActive: typeof saved.lastActive === "string" ? saved.lastActive : "",
+      };
+    }
+  } catch (error) {
+    // fall through to the defaults below
+  }
+
+  return { xp: 0, streak: 0, lastActive: "" };
+}
+
+export function saveStats(stats) {
+  try {
+    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  } catch (error) {
+    console.log("Could not save stats:", error);
   }
 }

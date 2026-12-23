@@ -4,7 +4,8 @@ An interactive website where beginners learn Python in the browser. Read a short
 
 **Home page:** https://python-pathway-pixel.lovable.app
 **Lessons:** https://ochiengemmanuel5562-create.github.io/python-learning-site/learn.html
-<!-- Landing page: add your Lovable link here if you want to show it -->
+
+Opening the repository's GitHub Pages address redirects to the home page.
 
 ## The course
 
@@ -34,12 +35,14 @@ An interactive website where beginners learn Python in the browser. Read a short
 
 - HTML, CSS (custom properties for theming) and JavaScript (ES modules)
 - [Pyodide](https://pyodide.org) to run Python in the browser
+- [Lovable](https://lovable.dev) for the landing page
 - Git and GitHub Pages for version control and hosting
 
 ## Project structure
 
 ```
-index.html   page structure
+index.html   redirects visitors to the home page
+learn.html   the lessons page
 style.css    styles and light/dark themes (CSS variables)
 script.js    lessons, modules, answer checking and the interface
 storage.js   saving progress and theme in localStorage
@@ -52,9 +55,9 @@ storage.js   saving progress and theme in localStorage
    git clone https://github.com/ochiengemmanuel5562-create/python-learning-site.git
    ```
 2. Open the folder in VS Code.
-3. Install the **Live Server** extension, then right-click `index.html` and choose **Open with Live Server**.
+3. Install the **Live Server** extension, then right-click `learn.html` and choose **Open with Live Server**.
 
-Opening `index.html` by double-clicking will not work, because browsers block JavaScript modules on `file://` addresses.
+Opening `learn.html` by double-clicking will not work, because browsers block JavaScript modules on `file://` addresses. `index.html` only redirects to the home page, so use `learn.html` while developing.
 
 ## How to add a lesson
 
